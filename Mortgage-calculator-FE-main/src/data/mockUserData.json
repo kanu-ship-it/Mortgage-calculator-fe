@@ -1,0 +1,60 @@
+{
+  "newApartment": {
+    "product": "Louisville",
+    "defaultDurationMonths": 240,
+    "defaultStartDate": "2025-04-23",
+    "apartmentTypes": [
+      {
+        "id": "apt-1b",
+        "label": "1 Bedroom Apartment",
+        "bedrooms": 1,
+        "apartmentPrice": 450000,
+        "loanAmountLimit": 360000,
+        "interestRatePercent": 10,
+        "interestNote": "Fixed rate for 1-bedroom"
+      },
+      {
+        "id": "apt-2b",
+        "label": "2 Bedroom Apartment",
+        "bedrooms": 2,
+        "apartmentPrice": 600000,
+        "loanAmountLimit": 480000,
+        "interestRatePercent": 10,
+        "interestNote": "Fixed rate for 2-bedroom"
+      },
+      {
+        "id": "apt-3b",
+        "label": "3 Bedroom Apartment",
+        "bedrooms": 3,
+        "apartmentPrice": 750000,
+        "loanAmountLimit": 600000,
+        "interestRatePercent": 10.5,
+        "interestNote": "Fixed rate for 3-bedroom"
+      },
+      {
+        "id": "apt-4b",
+        "label": "4 Bedroom Apartment",
+        "bedrooms": 4,
+        "apartmentPrice": 900000,
+        "loanAmountLimit": 720000,
+        "interestRatePercent": 11,
+        "interestNote": "Fixed rate for 4-bedroom"
+      }
+    ],
+    "maturityAmount": 1301000
+  },
+  "buyBack": {
+    "outstandingPriceUsd": 600000,
+    "accessBankBuyBackNgn": 480000,
+    "otherCoopBuyBackNgn": 0,
+    "product": "Louisville",
+    "durationMonths": 240,
+    "interestRateNote": "Our negotiated rates exclusive of 1% insurance Atlantic City Coop (ACUOP)"
+  },
+  "options": {
+    "products": ["Louisville"],
+    "durationsMonths": [120, 180, 240, 300, 360],
+    "buyBackDurationsMonths": [240, 180, 120],
+    "bedroomCounts": [1, 2, 3, 4]
+  }
+}

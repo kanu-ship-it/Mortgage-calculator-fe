@@ -1,0 +1,133 @@
+---
+trigger:
+  branches:
+    include:
+      - main
+
+  paths:
+    exclude:
+      - '**/*.md'
+      - 'docs/**'
+
+pr:
+  branches:
+    include:
+      - main
+
+  paths:
+    exclude:
+      - '**/*.md'
+      - 'docs/**'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  - name: projectName
+    value: 'mortgagecalc'
+  - name: artifactName
+    value: 'frontend-drop'
+  - name: azureSubscriptionNonProd
+    value: 'conn-arm-mortgage-calc-nonprod'
+  - name: azureSubscriptionProd
+    value: 'conn-arm-mortgage-calc-prod'
+
+stages:
+  # ============================================
+  # BUILD STAGE
+  # ============================================
+  - stage: Build
+    displayName: 'Build'
+    jobs:
+      - job: BuildJob
+        displayName: 'Build Frontend'
+        steps:
+          - template: templates/build.yml
+            parameters:
+              nodeVersion: '24.x'
+              artifactName: '$(artifactName)'
+              buildId: '$(Build.BuildId)'
+
+  # ============================================
+  # DEPLOY TO TEST
+  # ============================================
+  - stage: DeployTest
+    displayName: 'Deploy to Test'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    variables:
+      - name: env
+        value: 'test'
+    jobs:
+      - deployment: DeployTestJob
+        displayName: 'Deploy to Test Environment'
+        environment: 'test'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: templates/deploy.yml
+                  parameters:
+                    env: 'test'
+                    environment: 'test'
+                    azureSubscription: '$(azureSubscriptionNonProd)'
+                    appServiceName: 'app-$(projectName)-fe-test'
+                    resourceGroupName: 'rg-$(projectName)-test'
+                    artifactName: '$(artifactName)'
+                    buildId: '$(Build.BuildId)'
+
+  # ============================================
+  # DEPLOY TO STAGING
+  # ============================================
+  - stage: DeployStaging
+    displayName: 'Deploy to Staging'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    variables:
+      - name: env
+        value: 'staging'
+    jobs:
+      - deployment: DeployStagingJob
+        displayName: 'Deploy to Staging Environment'
+        environment: 'staging'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: templates/deploy.yml
+                  parameters:
+                    env: 'staging'
+                    environment: 'staging'
+                    azureSubscription: '$(azureSubscriptionNonProd)'
+                    appServiceName: 'app-$(projectName)-fe-staging'
+                    resourceGroupName: 'rg-$(projectName)-staging'
+                    artifactName: '$(artifactName)'
+                    buildId: '$(Build.BuildId)'
+
+  # ============================================
+  # DEPLOY TO PRODUCTION
+  # ============================================
+  - stage: DeployProd
+    displayName: 'Deploy to Production'
+    dependsOn: DeployStaging
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    variables:
+      - name: env
+        value: 'prod'
+    jobs:
+      - deployment: DeployProdJob
+        displayName: 'Deploy to Production Environment'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: templates/deploy.yml
+                  parameters:
+                    env: 'prod'
+                    environment: 'production'
+                    azureSubscription: '$(azureSubscriptionProd)'
+                    appServiceName: 'app-$(projectName)-fe-prod'
+                    resourceGroupName: 'rg-$(projectName)-prod'
+                    artifactName: '$(artifactName)'
+                    buildId: '$(Build.BuildId)'

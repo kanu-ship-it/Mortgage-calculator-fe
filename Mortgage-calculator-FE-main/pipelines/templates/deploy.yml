@@ -1,0 +1,83 @@
+parameters:
+  - name: env
+    type: string
+  - name: environment
+    type: string
+  - name: azureSubscription
+    type: string
+  - name: appServiceName
+    type: string
+  - name: resourceGroupName
+    type: string
+  - name: artifactName
+    type: string
+    default: 'drop'
+  - name: buildId
+    type: string
+  - name: slot
+    type: string
+    default: ''
+
+steps:
+  - task: DownloadBuildArtifacts@1
+    displayName: 'Download artifact'
+    inputs:
+      buildType: 'current'
+      downloadType: 'single'
+      artifactName: '${{ parameters.artifactName }}'
+      downloadPath: '$(Pipeline.Workspace)'
+
+  - task: AzureAppServiceSettings@1
+    displayName: 'Configure App Settings'
+    inputs:
+      azureSubscription: '${{ parameters.azureSubscription }}'
+      appName: '${{ parameters.appServiceName }}'
+      resourceGroupName: '${{ parameters.resourceGroupName }}'
+      appSettings: |
+        [
+          {
+            "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",
+            "value": "false",
+            "slotSetting": false
+          },
+          {
+            "name": "NODE_ENV",
+            "value": "production",
+            "slotSetting": false
+          },
+          {
+            "name": "WEBSITES_PORT",
+            "value": "8080",
+            "slotSetting": false
+          }
+        ]
+
+  - task: AzureWebApp@1
+    displayName: 'Deploy to ${{ parameters.environment }}'
+    condition: eq('${{ parameters.slot }}', '')
+    inputs:
+      azureSubscription: '${{ parameters.azureSubscription }}'
+      appName: '${{ parameters.appServiceName }}'
+      package: '$(Pipeline.Workspace)/${{ parameters.artifactName }}/${{ parameters.buildId }}.zip'
+      appType: webAppLinux
+      startUpCommand: 'npx serve -s . -l 8080'
+
+  - task: AzureWebApp@1
+    displayName: 'Deploy to ${{ parameters.environment }} (Slot: ${{ parameters.slot }})'
+    condition: ne('${{ parameters.slot }}', '')
+    inputs:
+      azureSubscription: '${{ parameters.azureSubscription }}'
+      appName: '${{ parameters.appServiceName }}'
+      package: '$(Pipeline.Workspace)/${{ parameters.artifactName }}/${{ parameters.buildId }}.zip'
+      appType: webAppLinux
+      startUpCommand: 'npx serve -s . -l 8080'
+      deployToSlotOrASE: true
+      slotName: '${{ parameters.slot }}'
+
+  - script: |
+      echo "##[group]Deployment Summary"
+      echo "Environment: ${{ parameters.environment }}"
+      echo "App Service: ${{ parameters.appServiceName }}"
+      echo "Resource Group: ${{ parameters.resourceGroupName }}"
+      echo "##[endgroup]"
+    displayName: 'Deployment summary'
